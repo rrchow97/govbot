@@ -113,7 +113,9 @@ pub fn version_rank(note: &str) -> u32 {
 }
 
 /// Every `files/*_extracted.txt` in a bill folder, classified. A missing `files/` (a bill
-/// whose text was never scraped) gives none; an unreadable file is skipped, not fatal.
+/// whose text was never scraped) gives none; an unreadable file is skipped, not fatal, and so
+/// is a site's "too large to show" notice ([`extracted_text::ExtractedText::is_placeholder`]),
+/// so the bill's next-best version stands in for it.
 pub fn versions_in(bill_dir: &Path) -> Vec<Version> {
     let Ok(entries) = std::fs::read_dir(bill_dir.join("files")) else {
         return Vec::new();
@@ -128,7 +130,11 @@ pub fn versions_in(bill_dir: &Path) -> Vec<Version> {
     paths
         .into_iter()
         .filter_map(|path| {
-            let note = extracted_text::read(&path).ok()?.source_note;
+            let text = extracted_text::read(&path).ok()?;
+            if text.is_placeholder() {
+                return None;
+            }
+            let note = text.source_note;
             Some(Version {
                 is_amendment: is_amendment_note(&note),
                 rank: version_rank(&note),

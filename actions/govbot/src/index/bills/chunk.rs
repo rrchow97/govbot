@@ -2,7 +2,8 @@
 //! model, each prefixed with enough identity to make sense when retrieved alone.
 //!
 //! The Wyoming HB0002 passages are checked exactly in `tests/bill_text_chunk.rs` (a deliberate
-//! change rewrites its goldens with `UPDATE_GOLDENS=1` and bumps [`CHUNKER_VERSION`]).
+//! change rewrites its goldens with `UPDATE_GOLDENS=1` and bumps [`CHUNKER_VERSION`], as does
+//! any change to cleaning).
 
 use std::sync::LazyLock;
 
@@ -78,10 +79,13 @@ pub struct Options {
 pub const DEFAULT_TARGET_WORDS: usize = 110;
 /// 20% of the target, so a sentence cut at a passage boundary is whole in a neighbour.
 pub const DEFAULT_OVERLAP_WORDS: usize = 22;
-/// Bump whenever [`split`] cuts the same text differently with the same options: it is part of
-/// each index's key, so an index cut the old way shows as outdated and is rebuilt (its vectors
-/// for unchanged passages are kept). 2: the overlap never carries more than `overlap_words`.
-pub const CHUNKER_VERSION: u32 = 2;
+/// Bump whenever the same repo gives different passages: [`split`] cutting differently with the
+/// same options, [`super::clean`] cleaning differently, or [`super::corpus`] picking a different
+/// version. It is part of each index's key, so an index made the old way shows as outdated and
+/// is rebuilt (its vectors for unchanged passages are kept). 2: the overlap never carries more
+/// than `overlap_words`. 3: page codes and line numbers melted into one-line text (Illinois)
+/// are removed, and a site's "too large to show" notice is not a version.
+pub const CHUNKER_VERSION: u32 = 3;
 
 /// The documented defaults, overlap included.
 impl Default for Options {
